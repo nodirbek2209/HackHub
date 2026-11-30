@@ -93,7 +93,7 @@ export function JoinTeamForm({ action }: { action: FormAction }) {
           className="h-11 font-mono text-lg tracking-[0.3em] uppercase"
         />
         <FieldDescription id="invite-code-help">
-          The 6-character code from your team. Upper or lower case both work.
+          The 6-character code from your team. Upper or lower case both work, and spaces or hyphens are ignored.
         </FieldDescription>
         {error && <FieldError>{error}</FieldError>}
       </Field>

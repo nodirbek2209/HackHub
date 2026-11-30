@@ -32,6 +32,11 @@ describe("createTeamSchema", () => {
 });
 
 describe("joinTeamSchema", () => {
+  it("accepts a code written with a space or hyphen in the middle", () => {
+    const r = joinTeamSchema.safeParse({ code: "byt-eme" });
+    expect(r.success && r.data.code).toBe("BYTEME");
+  });
+
   it("normalises the code (Decision 4)", () => {
     const r = joinTeamSchema.safeParse({ code: " byteme " });
     expect(r.success && r.data.code).toBe("BYTEME");

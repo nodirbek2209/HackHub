@@ -14,6 +14,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   pushed.
 - Unit test coverage is reported to Codecov from CI.
 
+### Changed
+
+- Joining a team accepts an invite code written with spaces or hyphens, such as `abc-234`, so a pasted code no longer
+  needs editing first.
+
 ### Fixed
 
 - Creating or joining a team now locks the user row and re-checks the role inside the transaction, so a user made a

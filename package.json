@@ -1,6 +1,7 @@
 {
   "name": "hackhub",
   "version": "0.2.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Web platform that runs a hackathon end to end: registration, teams with invite codes, project submissions, weighted judging by criteria and a published ranking.",
   "license": "MIT",

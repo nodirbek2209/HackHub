@@ -46,17 +46,6 @@ migration, builds the Docker image, audits production dependencies and runs Code
 - Merging doesn't deploy by itself; production is redeployed from `master` afterwards. List anything the server
   needs (new environment variables, a manual step) in the pull request.
 
-
-## Releases
-
-HackHub uses [Semantic Versioning](https://semver.org/) and keeps a [CHANGELOG](CHANGELOG.md). While the version is
-0.x, a breaking change bumps the minor number and everything else bumps the patch number; from 1.0.0 a breaking
-change bumps major, a new feature minor and a fix patch.
-
-- Add a line under `[Unreleased]` in `CHANGELOG.md` in every pull request that users or operators would notice.
-- To release, in a pull request: rename `[Unreleased]` to the new version and date, add a fresh empty `[Unreleased]`,
-  update the compare links, and run `npm version <patch|minor|major> --no-git-tag-version`.
-- After it is merged, tag the merge commit on `master`: `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
 ## Changelog and Releases
 
 HackHub keeps a [changelog](CHANGELOG.md) in the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format and
@@ -77,7 +66,8 @@ From 1.0.0 on, breaking changes bump MAJOR, new features MINOR and fixes PATCH.
 **Cutting a release** (a maintainer, from an up-to-date `master`):
 
 1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD`, add a fresh empty `## [Unreleased]`
-   above it, and update the compare links at the bottom.
+   above it, and update the compare links at the bottom. Start the version's section with its release type,
+   `**Release type: MAJOR.**`, `MINOR` or `PATCH`, and one sentence on why (what changes for whoever deploys).
 2. Run `npm version X.Y.Z --no-git-tag-version` to set the version in `package.json` and `package-lock.json`.
 3. Commit as `Release X.Y.Z` through a pull request, as usual.
 4. After it is merged, tag the merge commit and push the tag:

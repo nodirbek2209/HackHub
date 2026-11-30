@@ -32,7 +32,8 @@ None
 ## Checklist
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build` pass
-- [ ] Tests added or updated for behaviour changes (`npm run test:e2e` run if an `e2e/` flow changed)
+- [ ] Tests added or updated for behaviour changes
+- [ ] `CHANGELOG.md` updated under `Unreleased` for user-visible changes
 - [ ] Prisma migration added for schema changes
 - [ ] `.env.example` and the setup docs updated for new settings
 - [ ] Checked at phone width for UI changes

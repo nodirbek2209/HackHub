@@ -217,6 +217,7 @@ describe("loadTeams (TC-53, TC-54, TC-56)", () => {
           name: "solo",
           members: [{ user: user("u-bek", "bek@hackhub.test") }],
           submission: null,
+          comments: [],
         },
         {
           id: "t-byte",
@@ -231,6 +232,18 @@ describe("loadTeams (TC-53, TC-54, TC-56)", () => {
             repoUrl: "https://github.com/byte-me/queue-buddy",
             updatedAt: new Date("2026-10-28T08:00:00Z"),
           },
+          comments: [
+            {
+              id: "c-1",
+              text: "Clean demo.",
+              judge: { email: "judge@hackhub.test", profile: { name: "Dilnoza Judge" } },
+            },
+            {
+              id: "c-2",
+              text: "Add tests.",
+              judge: { email: "nameless@hackhub.test", profile: null },
+            },
+          ],
         },
       ],
     });
@@ -259,12 +272,17 @@ describe("loadTeams (TC-53, TC-54, TC-56)", () => {
           repoUrl: "https://github.com/byte-me/queue-buddy",
           submittedAt: new Date("2026-10-28T08:00:00Z"),
         },
+        comments: [
+          { id: "c-1", text: "Clean demo.", judgeName: "Dilnoza Judge" },
+          { id: "c-2", text: "Add tests.", judgeName: "nameless@hackhub.test" },
+        ],
       },
       {
         id: "t-solo",
         name: "solo",
         members: [{ userId: "u-bek", name: null, email: "bek@hackhub.test" }],
         submission: null,
+        comments: [],
       },
     ]);
   });
@@ -280,6 +298,7 @@ describe("loadTeams (TC-53, TC-54, TC-56)", () => {
       "name",
       "members",
       "submission",
+      "comments",
     ]);
   });
 });

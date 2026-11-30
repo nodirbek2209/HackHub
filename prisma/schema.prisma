@@ -218,6 +218,8 @@ model Comment {
   judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
   team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
+  // One comment per judge per team: the judge edits it or clears it.
+  @@unique([judgeId, teamId])
   @@index([teamId])
   @@map("comments")
 }

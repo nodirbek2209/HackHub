@@ -43,6 +43,17 @@ Run `npm run test:e2e` too when you change a flow the Playwright specs in `e2e/`
 - Merging doesn't deploy by itself; production is redeployed from `master` afterwards. List anything the server
   needs (new environment variables, a manual step) in the pull request.
 
+## Releases
+
+HackHub uses [Semantic Versioning](https://semver.org/) and keeps a [CHANGELOG](CHANGELOG.md). While the version is
+0.x, a breaking change bumps the minor number and everything else bumps the patch number; from 1.0.0 a breaking
+change bumps major, a new feature minor and a fix patch.
+
+- Add a line under `[Unreleased]` in `CHANGELOG.md` in every pull request that users or operators would notice.
+- To release, in a pull request: rename `[Unreleased]` to the new version and date, add a fresh empty `[Unreleased]`,
+  update the compare links, and run `npm version <patch|minor|major> --no-git-tag-version`.
+- After it is merged, tag the merge commit on `master`: `git tag -a vX.Y.Z -m "vX.Y.Z"` and `git push origin vX.Y.Z`.
+
 ## Questions and Security
 
 Ask questions in an [issue](https://github.com/ollayorbek0833/HackHub/issues). Report vulnerabilities privately as

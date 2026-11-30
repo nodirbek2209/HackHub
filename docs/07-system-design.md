@@ -386,7 +386,7 @@ model Score {
   @@map("scores")
 }
 
-/// #17, out of scope for the Oct 28 release.
+/// #17, built in 0.2.0 (J3): one comment per judge per team.
 model Comment {
   id        String   @id @default(cuid())
   judgeId   String   @map("judge_id")
@@ -397,6 +397,7 @@ model Comment {
   judge     User     @relation(fields: [judgeId], references: [id], onDelete: Cascade)
   team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
+  @@unique([judgeId, teamId])
   @@index([teamId])
   @@map("comments")
 }
@@ -411,8 +412,8 @@ model Comment {
 - **Delete behaviour.** Everything under an event cascades from it, and everything under a team from the team, so "last member leaves → delete the
   team" is one `delete`. Rows owned by a user cascade from the user (no delete-user or delete-event feature exists; these paths are for cleanup and
   tests). `Event.createdBy` and `Team.createdBy` are `Restrict`.
-- **Out of scope tables.** `ScheduleItem`, `Brief` (#14), `JudgeAssignment` (#19), `Comment` (#17) and `TeamMember.teamRole` (#31) exist so later
-  cards only add code. Nothing reads or writes them in the Oct 28 release.
+- **Out of scope tables.** `ScheduleItem`, `Brief` (#14), `JudgeAssignment` (#19) and `TeamMember.teamRole` (#31) exist so later
+  cards only add code. Nothing reads or writes them yet. `Comment` (#17) was one of them until 0.2.0.
 
 ### Where each rule is enforced
 

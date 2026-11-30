@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalLinkIcon, LockIcon } from "lucide-react";
 
+import { CommentForm, CommentView } from "@/components/judging/comment-form";
 import { formatDateTime } from "@/components/judging/format";
 import { JudgeQueue, QueueProgress } from "@/components/judging/judge-queue";
 import { OnceToast } from "@/components/judging/once-toast";
@@ -12,12 +13,13 @@ import { ScoringStatusBadge } from "@/components/judging/scoring-status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/dal";
+import { commentBlockedReason } from "@/lib/domain/comments";
 import { SCORING_MESSAGES, scoringBlockedReason, scoringStatus } from "@/lib/domain/scoring";
 import { prisma } from "@/lib/prisma";
 import { judgeTeamsInEvent } from "@/lib/queries/judging";
 import { scoreFieldName } from "@/lib/validation/scoring";
 
-import { saveScores } from "./actions";
+import { saveComment, saveScores } from "./actions";
 
 export const metadata: Metadata = { title: "Score a team" };
 
@@ -57,6 +59,7 @@ export default async function ScoreTeamPage({ params }: PageProps<"/judge/teams/
         where: { judgeId: judge.id },
         select: { criterionId: true, value: true, updatedAt: true },
       },
+      comments: { where: { judgeId: judge.id }, select: { text: true } },
     },
   });
   // Teams without a submission aren't scored: same as an unknown team.
@@ -78,6 +81,8 @@ export default async function ScoreTeamPage({ params }: PageProps<"/judge/teams/
     null,
   );
   const blocked = scoringBlockedReason({ ...event, criteriaCount: criteria.length });
+  const commentBlocked = commentBlockedReason(event);
+  const myComment = team.comments[0]?.text ?? "";
 
   return (
     <>
@@ -180,6 +185,19 @@ export default async function ScoreTeamPage({ params }: PageProps<"/judge/teams/
                   eventId={event.id}
                   criteria={event.resultsPublished ? criteria : []}
                 />
+              )}
+            </div>
+          </section>
+
+          <section aria-labelledby="comment-heading" className="mt-8 border-t pt-6">
+            <h2 id="comment-heading" className="text-section-title">
+              Your comment
+            </h2>
+            <div className="mt-4">
+              {commentBlocked === null ? (
+                <CommentForm action={saveComment.bind(null, team.id)} initial={myComment} />
+              ) : (
+                <CommentView text={myComment} reason={commentBlocked} />
               )}
             </div>
           </section>

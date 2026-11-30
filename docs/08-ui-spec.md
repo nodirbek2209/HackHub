@@ -510,7 +510,7 @@ Don't design these now. They stay in the Backlog, labelled for after the Oct 28 
 |---|---|---|
 | #14 | Event schedule and challenge brief (P6, O7) | The event page has no schedule or brief section yet. Leave room for one if that's easy |
 | #15 | Judge sees only assigned teams (J2) | Superseded by decision 1. The judge's team list is part of #8 |
-| #17 | Judge comments on teams (J3) | No comment box on the judge or team pages |
+| #17 | Judge comments on teams (J3) | **Built in 0.2.0**: "Your comment" under the scorecard, "Feedback from the judges" on the team page after publishing, "Judges' comments" in the organizer's team panel |
 | #19 | Auto-assign judges (O6) | No judges tab on organizer pages |
 | #31 | Team member roles (P7) | No role per member on the team page |
 | #18 | Dedicated responsive pass (S2) | The phone frames in this spec are still required. #18 is the later polish pass |

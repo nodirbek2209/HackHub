@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 
-import { RuleError, type ActionState } from "@/lib/action-state";
+import { fromZodError, RuleError, type ActionState } from "@/lib/action-state";
 import { requireRole } from "@/lib/auth/dal";
+import { commentBlockedReason, COMMENT_MESSAGES } from "@/lib/domain/comments";
 import { canScore } from "@/lib/domain/event-state";
 import {
   nextTeamToScore,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/domain/scoring";
 import { prisma } from "@/lib/prisma";
 import { judgeTeamsInEvent } from "@/lib/queries/judging";
+import { commentSchema, readCommentForm } from "@/lib/validation/comment";
 import { scoreFieldName, scoresFormInput, scoresFormSchema } from "@/lib/validation/scoring";
 
 /** A score out of range; carries the field errors out of the transaction. */
@@ -131,4 +133,73 @@ export async function saveScores(
     redirect(`/judge?done=${encodeURIComponent(event.id)}`);
   }
   return { ok: true };
+}
+
+/**
+ * Saves this judge's comment on one team (J3), or removes it when the text is
+ * empty. Like saveScores, the team id comes from the page but is re-checked
+ * here: the role, the team's submission and the event state. Each judge has
+ * at most one comment per team (unique judge + team).
+ */
+export async function saveComment(
+  teamId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const judge = await requireRole("JUDGE");
+
+  const input = readCommentForm(formData);
+  const parsed = commentSchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors = fromZodError(parsed.error);
+    return {
+      ok: false,
+      fieldErrors: fieldErrors?.ok === false ? fieldErrors.fieldErrors : undefined,
+      values: input,
+    };
+  }
+  const { text } = parsed.data;
+
+  let found: boolean;
+  try {
+    found = await prisma.$transaction(async (tx) => {
+      // Same lock as saveScores: publishing results waits for this comment.
+      await tx.$queryRaw`
+        SELECT e.id FROM events e JOIN teams t ON t.event_id = e.id
+        WHERE t.id = ${teamId} FOR SHARE OF e`;
+      const team = await tx.team.findUnique({
+        where: { id: teamId },
+        select: {
+          submission: { select: { id: true } },
+          event: { select: { submissionsOpen: true, resultsPublished: true } },
+        },
+      });
+      if (!team) return false;
+      if (!team.submission) throw new RuleError(COMMENT_MESSAGES.noSubmission);
+      const blocked = commentBlockedReason(team.event);
+      if (blocked) throw new RuleError(blocked);
+
+      if (text === "") {
+        await tx.comment.deleteMany({ where: { judgeId: judge.id, teamId } });
+      } else {
+        await tx.comment.upsert({
+          where: { judgeId_teamId: { judgeId: judge.id, teamId } },
+          update: { text },
+          create: { judgeId: judge.id, teamId, text },
+          select: { id: true },
+        });
+      }
+      return true;
+    });
+  } catch (e) {
+    if (e instanceof RuleError) return { ok: false, formError: e.message, values: input };
+    throw e;
+  }
+  if (!found) notFound();
+
+  revalidatePath("/judge", "layout");
+  return {
+    ok: true,
+    message: text === "" ? COMMENT_MESSAGES.removed : COMMENT_MESSAGES.saved,
+  };
 }

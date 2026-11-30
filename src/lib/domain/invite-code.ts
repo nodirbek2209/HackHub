@@ -17,7 +17,10 @@ export function generateInviteCode(random: RandomInt): string {
   return code;
 }
 
-/** What people type, as it's stored: trimmed and upper-cased. */
+/**
+ * What people type, as it's stored: upper-cased, with spaces and hyphens
+ * removed, so a code pasted as "abc-234" or "ABC 234" still matches.
+ */
 export function normalizeInviteCode(input: string): string {
-  return input.trim().toUpperCase();
+  return input.replace(/[\s-]+/g, "").toUpperCase();
 }

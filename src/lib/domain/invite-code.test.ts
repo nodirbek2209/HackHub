@@ -39,4 +39,9 @@ describe("normalizeInviteCode", () => {
     expect(normalizeInviteCode("  byteme ")).toBe("BYTEME");
     expect(normalizeInviteCode("NulPtr")).toBe("NULPTR");
   });
+
+  it("ignores spaces and hyphens inside a pasted code", () => {
+    expect(normalizeInviteCode("abc-234")).toBe("ABC234");
+    expect(normalizeInviteCode(" ABC 234 ")).toBe("ABC234");
+  });
 });

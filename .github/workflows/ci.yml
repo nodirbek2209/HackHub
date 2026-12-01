@@ -54,7 +54,7 @@ jobs:
         # Secrets aren't passed to pull requests from forks, so a missing
         # token there skips the upload instead of failing the build.
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage/lcov.info

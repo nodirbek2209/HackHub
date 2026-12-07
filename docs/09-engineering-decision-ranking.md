@@ -45,13 +45,20 @@ Each alternative is scored 1–5 per criterion, and the weighted total is out of
 | F | New scoring model | Rewrite | Per-judge normalization or the median instead of the mean, which changes what a ranking means |
 | G | Library or service | Replace | Use a ready-made ranking or scoring package |
 
-G was considered and is not realistic: the ranking is a 100-line pure function with a project-specific tie-break
-(highest-weight criterion first), and no package models weighted criteria with that tie-break. Adding a dependency
-would cost more than it replaces. It stays on the list so the choice is explicit.
+G was considered and is not realistic. On 7 Dec I searched the npm registry (`npm search`) for weighted scoring,
+ranking, judging and competition packages. Nothing does what HackHub needs: several judges, weighted criteria, an
+average per criterion and a tie-break on the highest-weight criterion. The closest hits solve other problems:
+`glicko2` rates players from match results, and `tods-competition-factory` runs tournament draws and brackets. The
+rest were search or fuzzy-matching tools. A keyword search can miss a package, so this is "none found", not "none
+exists". Adopting one of these would mean converting our data to their model and still writing the tie-break
+ourselves, for a 100-line function. G stays on the list so the choice is explicit, and it is rejected.
 
 ## 4. Evaluation and predictions
 
-Predictions, written before implementing. "Lines" is `git diff --shortstat` added plus deleted, including tests and
+Predictions, written before implementing. They are ranges on purpose, because an estimate made before the work is
+uncertain and a range says how uncertain. For comparing with the result, the middle of each range is the single
+number: for E that is **7 hours, about 450 lines and 4 broken tests** (ranges 6–8, one figure of ~450, and 3–5). These
+point values come from the committed ranges, not from new guesses. "Lines" is `git diff --shortstat` added plus deleted, including tests and
 docs. Hours are for one developer without AI help.
 
 | | Hours | Lines changed | Tests likely to break | Fairness (30%) | Cost (25%) | Risk (25%) | Maintain. (20%) | **Total** |

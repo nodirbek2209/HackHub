@@ -17,6 +17,7 @@ It is a semester deliverable, together with the deployed system.
 | 7 | [System design](07-system-design.md) | Code layout, request flow, Prisma schema v1, frontend patterns, testing and deployment design | Decisions confirmed 26 Oct; matched to the build on 28 Oct |
 | 8 | [UI specification](08-ui-spec.md) | UI specification for the designer: screens, contents, states | Every screen built; differences marked "As built" |
 | 9 | [Engineering decision: incomplete scores](09-engineering-decision-ranking.md) | Lab write-up: the ranking weakness, criteria, alternatives, predictions and results | Steps 1–4 written before the code; results recorded after |
+| 10 | [The ranking change, explained simply](10-engineering-decision-explained.md) | A short plain-language summary of the engineering decision | Written after the implementation |
 
 ## Team
 

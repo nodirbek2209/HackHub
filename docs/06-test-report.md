@@ -98,6 +98,7 @@ results above, then a regression run of the cases no tester had run. The product
 | TC-34 | Show current status to participants | Pass (Mehroj, regression on `main`, 27 Oct) |
 | TC-35 | Test: actions blocked when closed | Pass (Xurliman, 27 Oct) |
 | TC-123 | Publishing needs submissions closed and criteria set, asks for confirmation, can't be undone, and disables every switch (Decision 3) | Pass (Xurliman, 27 Oct) |
+| TC-129 | Publishing is refused until every judge has scored every submitted team on every criterion; the preview marks teams some judge hasn't finished as "Partial" | Automated: `scoring-completeness.test.ts`, `event-switches.test.ts`, `publish-actions.test.ts`. Not yet tested by a second person |
 
 ### Open events and register for one (Must have)
 

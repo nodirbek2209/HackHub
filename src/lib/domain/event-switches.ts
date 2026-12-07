@@ -1,4 +1,8 @@
 import type { EventState } from "@/lib/domain/event-state";
+import {
+  incompleteScoringMessage,
+  type ScoringCompleteness,
+} from "@/lib/domain/scoring-completeness";
 
 // The organizer's switches on the event overview (docs/08 > Event overview,
 // docs/02 > Publishing, Decisions 2 and 3). Pure functions: no Prisma or
@@ -57,18 +61,22 @@ export function submissionsBlocker(
  * Publishing happens once (Decision 3) and needs submissions closed *after*
  * teams submitted, and the criteria set. "Closed" alone isn't enough: before
  * submissions ever open they're closed too, and publishing then would lock an
- * empty ranking for good. Unscored teams are a warning on the page, not a
- * block here.
+ * empty ranking for good. Publishing also needs judging finished: every judge
+ * has scored every submitted team on every criterion, because a missing score
+ * counts as 0 and results can't be unpublished. Pass `scoring` from the same
+ * `scoringCompleteness` the page shows; without it the check is skipped.
  */
 export function publishBlocker(
   event: Pick<EventState, "submissionsOpen" | "resultsPublished">,
   criteria: { weightPercent: number }[],
   /** Whether any team in the event has submitted (submissionPhase's eventHasSubmissions). */
   hasSubmissions: boolean,
+  scoring?: ScoringCompleteness,
 ): string | null {
   if (event.resultsPublished) return SWITCH_MESSAGES.published;
   if (event.submissionsOpen) return SWITCH_MESSAGES.submissionsOpen;
   if (!hasSubmissions) return SWITCH_MESSAGES.noSubmissions;
   if (!criteriaAreSet(criteria)) return SWITCH_MESSAGES.noCriteria;
+  if (scoring && !scoring.complete) return incompleteScoringMessage(scoring);
   return null;
 }

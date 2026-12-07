@@ -6,6 +6,11 @@ import {
   type RankedTeam,
   type RankScore,
 } from "@/lib/domain/ranking";
+import {
+  cardsFromScores,
+  scoringCompleteness,
+  type ScoringCompleteness,
+} from "@/lib/domain/scoring-completeness";
 import { prisma } from "@/lib/prisma";
 
 // Loads an event's ranking inputs and ranks them (docs/07 > lib/queries). The
@@ -31,6 +36,8 @@ export type EventRanking = {
   unranked: RankingTeam[];
   /** How many scores the event has; 0 means "No scores yet". */
   scoreCount: number;
+  /** Whether every judge scored every submitted team (the publish rule). */
+  completeness: ScoringCompleteness;
 };
 
 /** The rows getEventRanking() reads, in the shape Prisma returns them. */
@@ -66,7 +73,7 @@ export function toRankInput(rows: RankingRows) {
 }
 
 export async function getEventRanking(eventId: string): Promise<EventRanking> {
-  const [criteria, teams, scores] = await Promise.all([
+  const [criteria, teams, scores, judges] = await Promise.all([
     prisma.criterion.findMany({
       where: { eventId },
       select: { id: true, name: true, weightPercent: true, maxScore: true },
@@ -92,9 +99,22 @@ export async function getEventRanking(eventId: string): Promise<EventRanking> {
       where: { team: { eventId } },
       select: { teamId: true, criterionId: true, judgeId: true, value: true },
     }),
+    prisma.user.findMany({ where: { role: "JUDGE" }, select: { id: true } }),
   ]);
 
   const input = toRankInput({ criteria, teams, scores });
   const { ranked, unranked } = rankTeams(input);
-  return { criteria, ranked, unranked, scoreCount: scores.length };
+  const completeness = scoringCompleteness({
+    judgeIds: judges.map((j) => j.id),
+    teamIds: input.teams.filter((t) => t.hasSubmission).map((t) => t.id),
+    criterionCount: criteria.length,
+    cards: cardsFromScores(scores),
+  });
+  return {
+    criteria,
+    ranked,
+    unranked,
+    scoreCount: scores.length,
+    completeness,
+  };
 }

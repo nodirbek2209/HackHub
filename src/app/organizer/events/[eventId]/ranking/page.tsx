@@ -30,8 +30,9 @@ export default function RankingPreviewPage({
           Ranking preview
         </h2>
         <p className="text-muted-foreground text-sm">
-          Check that every team has been scored before you publish. Only you and
-          other organizers see this page.
+          Publishing opens once every judge has scored every team. Teams marked
+          Partial still need scores. Only you and other organizers see this
+          page.
         </p>
       </div>
 
@@ -97,6 +98,7 @@ async function RankingPreview({
                       event,
                       ranking.criteria,
                       ranking.ranked.length > 0,
+                      ranking.completeness,
                     )
               }
               action={publishResults.bind(null, eventId)}

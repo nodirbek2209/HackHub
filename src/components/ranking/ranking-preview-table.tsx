@@ -7,7 +7,8 @@ import type { EventRanking } from "@/lib/queries/ranking";
 // The organizer's ranking preview (docs/08 > Ranking preview, O5). The page
 // loads the ranking with getEventRanking() and handles the "Not ready" state
 // (submissions open or no criteria) before rendering this. The judge count
-// per team supports the manual review before publishing.
+// per team and the "Partial" mark on teams some judge hasn't finished support
+// the review before publishing.
 
 type Props = {
   ranking: EventRanking;
@@ -16,7 +17,7 @@ type Props = {
 };
 
 export function RankingPreviewTable({ ranking, actions }: Props) {
-  const { ranked, unranked, scoreCount } = ranking;
+  const { ranked, unranked, scoreCount, completeness } = ranking;
 
   return (
     <div className="flex flex-col gap-4">
@@ -25,7 +26,12 @@ export function RankingPreviewTable({ ranking, actions }: Props) {
       )}
 
       {ranked.length > 0 ? (
-        <RankingTable rows={ranked} linkMembers showJudgeCount />
+        <RankingTable
+          rows={ranked}
+          linkMembers
+          showJudgeCount
+          completeness={completeness}
+        />
       ) : (
         <EmptyState title="Nothing to rank yet">
           No team has submitted a project. Teams appear here once they submit.
@@ -40,7 +46,10 @@ export function RankingPreviewTable({ ranking, actions }: Props) {
       )}
 
       <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
-        <li>A criterion nobody scored counts as 0 for that team.</li>
+        <li>
+          A criterion nobody scored counts as 0 for that team, so you can only
+          publish once every judge has scored every team on every criterion.
+        </li>
         <li>Ties are broken by the highest-weight criterion, then the next.</li>
       </ul>
 

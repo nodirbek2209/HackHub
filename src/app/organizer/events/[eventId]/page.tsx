@@ -22,6 +22,7 @@ import {
   registrationBlocker,
   submissionsBlocker,
 } from "@/lib/domain/event-switches";
+import { scoringCompleteness } from "@/lib/domain/scoring-completeness";
 import { prisma } from "@/lib/prisma";
 import { cn } from "@/lib/utils";
 
@@ -54,23 +55,49 @@ async function CommandCentre({
 }: Pick<PageProps<"/organizer/events/[eventId]">, "params">) {
   const { eventId } = await params;
   const { event } = await requireOwnedEvent(eventId);
-  const [registrations, teams, submissions, criteria, scoreCount, cards] =
-    await Promise.all([
-      prisma.eventRegistration.count({ where: { eventId } }),
-      prisma.team.count({ where: { eventId } }),
-      prisma.submission.count({ where: { team: { eventId } } }),
-      prisma.criterion.findMany({
-        where: { eventId },
-        select: { weightPercent: true },
-      }),
-      prisma.score.count({ where: { criterion: { eventId } } }),
-      // One row per judge and submitted team: how many criteria that judge scored.
-      prisma.score.groupBy({
-        by: ["teamId", "judgeId"],
-        where: { team: { eventId, submission: { isNot: null } } },
-        _count: { _all: true },
-      }),
-    ]);
+  const [
+    registrations,
+    teams,
+    submissions,
+    criteria,
+    scoreCount,
+    cards,
+    judges,
+    submittedTeams,
+  ] = await Promise.all([
+    prisma.eventRegistration.count({ where: { eventId } }),
+    prisma.team.count({ where: { eventId } }),
+    prisma.submission.count({ where: { team: { eventId } } }),
+    prisma.criterion.findMany({
+      where: { eventId },
+      select: { weightPercent: true },
+    }),
+    prisma.score.count({ where: { criterion: { eventId } } }),
+    // One row per judge and submitted team: how many criteria that judge scored.
+    prisma.score.groupBy({
+      by: ["teamId", "judgeId"],
+      where: { team: { eventId, submission: { isNot: null } } },
+      _count: { _all: true },
+    }),
+    prisma.user.findMany({ where: { role: "JUDGE" }, select: { id: true } }),
+    prisma.team.findMany({
+      where: { eventId, submission: { isNot: null } },
+      select: { id: true },
+    }),
+  ]);
+
+  // The rule the publish action enforces: every judge scored every submitted
+  // team on every criterion.
+  const scoring = scoringCompleteness({
+    judgeIds: judges.map((j) => j.id),
+    teamIds: submittedTeams.map((t) => t.id),
+    criterionCount: criteria.length,
+    cards: cards.map((c) => ({
+      teamId: c.teamId,
+      judgeId: c.judgeId,
+      count: c._count._all,
+    })),
+  });
 
   // A team counts as scored once a judge has scored it on every criterion.
   const scoredTeams =
@@ -90,6 +117,7 @@ async function CommandCentre({
     scoredTeams,
     scoreCount,
     criteria,
+    scoring,
   };
   const phase = progressPhase(progress);
   const step = nextStep(progress, event.name);
@@ -289,7 +317,12 @@ async function CommandCentre({
                   disabledReason={
                     published
                       ? null
-                      : publishBlocker(event, criteria, submissions > 0)
+                      : publishBlocker(
+                          event,
+                          criteria,
+                          submissions > 0,
+                          scoring,
+                        )
                   }
                   action={publishResults.bind(null, eventId)}
                 />

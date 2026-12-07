@@ -21,7 +21,9 @@ const auth = vi.fn();
 vi.mock("@/auth", () => ({ auth: () => auth() }));
 
 const db = {
-  user: { findUnique: vi.fn() },
+  user: { findUnique: vi.fn(), findMany: vi.fn() },
+  team: { findMany: vi.fn() },
+  score: { groupBy: vi.fn() },
   event: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
   criterion: { findMany: vi.fn() },
   submission: { count: vi.fn() },
@@ -66,6 +68,18 @@ beforeEach(() => {
     { weightPercent: 60 },
     { weightPercent: 40 },
   ]);
+  // Two judges and two submitted teams; by default every judge finished both.
+  db.user.findMany.mockResolvedValue([{ id: "judge-1" }, { id: "judge-2" }]);
+  db.team.findMany.mockResolvedValue([{ id: "team-1" }, { id: "team-2" }]);
+  db.score.groupBy.mockResolvedValue(
+    ["team-1", "team-2"].flatMap((teamId) =>
+      ["judge-1", "judge-2"].map((judgeId) => ({
+        teamId,
+        judgeId,
+        _count: { _all: 2 },
+      })),
+    ),
+  );
 });
 
 describe("publishResults", () => {
@@ -105,6 +119,44 @@ describe("publishResults", () => {
       formError: "Close submissions first.",
     });
     expect(db.event.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses while a judge hasn't scored every criterion, and writes nothing", async () => {
+    db.submission.count.mockResolvedValue(2);
+    db.score.groupBy.mockResolvedValue([
+      { teamId: "team-1", judgeId: "judge-1", _count: { _all: 2 } },
+      { teamId: "team-1", judgeId: "judge-2", _count: { _all: 2 } },
+      { teamId: "team-2", judgeId: "judge-1", _count: { _all: 2 } },
+      { teamId: "team-2", judgeId: "judge-2", _count: { _all: 1 } },
+    ]);
+    expect(await publishResults("event-1")).toMatchObject({
+      ok: false,
+      formError: expect.stringContaining("1 of 4 scorecards are missing"),
+    });
+    expect(db.event.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses an event with no judges", async () => {
+    db.submission.count.mockResolvedValue(2);
+    db.user.findMany.mockResolvedValue([]);
+    expect(await publishResults("event-1")).toEqual({
+      ok: false,
+      formError: "Make at least one user a judge before publishing.",
+    });
+    expect(db.event.update).not.toHaveBeenCalled();
+  });
+
+  it("reads the judges and scorecards of this event only", async () => {
+    db.submission.count.mockResolvedValue(2);
+    await publishResults("event-1");
+    expect(db.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { role: "JUDGE" } }),
+    );
+    expect(db.score.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { team: { eventId: "event-1", submission: { isNot: null } } },
+      }),
+    );
   });
 
   it("refuses a participant before reading anything", async () => {

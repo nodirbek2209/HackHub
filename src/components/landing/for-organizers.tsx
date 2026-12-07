@@ -57,6 +57,8 @@ const SAMPLE_PROGRESS: EventProgress = {
   teams: 14,
   submissions: 0,
   scoredTeams: 0,
+  unevenTeams: 0,
+  judges: 0,
   scoreCount: 0,
   criteria: CRITERIA,
 };

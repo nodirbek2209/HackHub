@@ -124,13 +124,21 @@ export async function loadTeams(eventId: string) {
               updatedAt: true,
             },
           },
+          comments: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              id: true,
+              text: true,
+              judge: { select: { email: true, profile: { select: { name: true } } } },
+            },
+          },
         },
       },
     },
   });
 
   const rows: TeamTableRow[] = teams
-    .map(({ id, name, members, submission }) => ({
+    .map(({ id, name, members, submission, comments }) => ({
       id,
       name,
       members: members
@@ -146,6 +154,11 @@ export async function loadTeams(eventId: string) {
         repoUrl: submission.repoUrl,
         submittedAt: submission.updatedAt,
       },
+      comments: comments.map((c) => ({
+        id: c.id,
+        text: c.text,
+        judgeName: c.judge.profile?.name?.trim() || c.judge.email,
+      })),
     }))
     .sort((a, b) =>
       a.name.localeCompare(b.name, "en", { sensitivity: "base" }),

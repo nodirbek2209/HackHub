@@ -136,8 +136,7 @@ function RunStep({
                 {step.note && <p className="text-foreground">{step.note}</p>}
                 {step.kind === "publishResults" && rankingHref && (
                   <p>
-                    HackHub doesn&apos;t track whether every team has been
-                    scored. Ask your judges, and check the{" "}
+                    Check the{" "}
                     <Link
                       href={rankingHref}
                       className="text-foreground underline underline-offset-4"

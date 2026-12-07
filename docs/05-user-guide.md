@@ -435,6 +435,23 @@ page says "Nobody has registered yet."; before any team forms, "No teams yet."
 7. If you see "Scoring starts when the organizer closes submissions." or "Results are published, so scores can't be
    changed.", the scores are read-only.
 
+### Leave a comment for a team
+<!-- added in 0.2.0 · J3 -->
+
+**What you can do:** write a short comment for each team you judge, such as what worked and what to improve.
+
+**Good to know:**
+- One comment per team, up to 1000 characters. You can comment once submissions close and change it until the
+  organizer publishes the results.
+- The team reads your comment after the results are published, without your name. Organizers see it with your name.
+
+**Steps:**
+
+1. Open a team from **Judging** and scroll to **Your comment**, under the scorecard.
+2. Write the comment and select **Save comment** ("Comment saved."). Saving scores doesn't save the comment, so save
+   each one with its own button.
+3. To change it, edit the text and save again. To remove it, clear the box and save ("Comment removed.").
+
 ---
 
 ## For administrators
@@ -461,5 +478,5 @@ page says "Nobody has registered yet."; before any team forms, "No teams yet."
 ## Not in this release
 
 These are planned for after the release, so they don't appear in HackHub yet: the event schedule and challenge
-brief, judge comments, auto-assigning judges to teams, team member roles, password reset and email verification,
+brief, auto-assigning judges to teams, team member roles, password reset and email verification,
 deleting events, and unpublishing results.

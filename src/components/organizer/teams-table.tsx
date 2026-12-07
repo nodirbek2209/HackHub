@@ -26,6 +26,7 @@ import {
   isWebUrl,
 } from "@/components/organizer/participants-format";
 import { textLink } from "@/components/organizer/stacked-table";
+import { TeamComments, type TeamComment } from "@/components/judging/team-comments";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,8 @@ export type TeamTableRow = {
     /** When the version shown was submitted: the last edit, or the first submit. */
     submittedAt: Date;
   } | null;
+  /** Judges' comments (J3), with who wrote each. */
+  comments: TeamComment[];
 };
 
 type Key = "name" | "size" | "submitted";
@@ -305,6 +308,12 @@ function TeamPanel({
           </p>
         )}
       </PanelSection>
+
+      {submission && (
+        <PanelSection title="Judges' comments">
+          <TeamComments comments={team.comments} showJudges />
+        </PanelSection>
+      )}
     </DetailPanel>
   );
 }

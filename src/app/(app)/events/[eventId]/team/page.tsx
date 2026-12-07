@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { EventContext } from "@/components/events/event-context";
 import { StatusBadge } from "@/components/events/status-badge";
+import { TeamComments } from "@/components/judging/team-comments";
 import { ActionDock } from "@/components/layout/action-dock";
 import { PageHeader } from "@/components/layout/page-header";
 import { TeamPass } from "@/components/teams/team-pass";
@@ -12,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireEvent, requireRole } from "@/lib/auth/dal";
+import { teamCanReadComments } from "@/lib/domain/comments";
 import { eventPhase } from "@/lib/domain/event-phase";
 import { canSubmit } from "@/lib/domain/event-state";
 import { isProfileComplete } from "@/lib/domain/registration";
@@ -57,6 +59,12 @@ async function Team({
                 name: true,
                 inviteCode: true,
                 submission: { select: { id: true } },
+                // The team reads them once results are published.
+                comments: {
+                  take: teamCanReadComments(event) ? undefined : 0,
+                  orderBy: { createdAt: "asc" },
+                  select: { id: true, text: true },
+                },
                 members: {
                   orderBy: { joinedAt: "asc" },
                   select: {
@@ -222,6 +230,15 @@ async function Team({
         submitted={submitted}
         leaveAction={leaveTeam.bind(null, event.id)}
       />
+
+      {submitted && teamCanReadComments(event) && (
+        <section aria-labelledby="feedback-heading" className="flex flex-col gap-4">
+          <h2 id="feedback-heading" className="text-section-title">
+            Feedback from the judges
+          </h2>
+          <TeamComments comments={team.comments} />
+        </section>
+      )}
 
       {submitAction && (
         <ActionDock className="md:hidden">{submitAction}</ActionDock>

@@ -915,7 +915,7 @@ async function checkInvariants(tx: Tx, data: ReturnType<typeof build>) {
     const plan = data.events.find((p) => p.id === e.id)!;
     const status = eventStatus({ ...e, hasSubmissions }, now);
     if (status !== EXPECTED_STATUS[plan.phase]) failures.push(`${e.name}: shows as ${status}, expected ${EXPECTED_STATUS[plan.phase]}`);
-    if (e.resultsPublished && publishBlocker({ ...e, resultsPublished: false }, e.criteria, hasSubmissions) !== null) {
+    if (e.resultsPublished && publishBlocker({ ...e, resultsPublished: false }, e.criteria, e.teams.length, 0) !== null) {
       failures.push(`${e.name}: published without meeting publishBlocker`);
     }
     const key = `${e.createdById}:${plan.phase}`;

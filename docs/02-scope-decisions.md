@@ -23,8 +23,10 @@ end user, Abdurauf for operations staff, and Ollayorbek for the developer. Items
 
 ### Consequences of the cuts
 
-- **Manual score review.** Because the "not yet scored" view was cut, the organizer must check that every
-  team has been scored before publishing the ranking. This step is part of the ranking feature (O5).
+- **Score review.** The "not yet scored" view was cut, so at first the organizer had to check by hand that every
+  team had been scored before publishing. Since 7 Dec 2026 the server refuses to publish while a submitted team has
+  no complete scorecard, and warns when teams were fully scored by different numbers of judges
+  (`lib/domain/judging-coverage.ts`). The ranking preview (O5) names the teams.
 - **Teams form on their own.** Participants find teammates outside the platform, then one of them creates the team
   and the others join it.
 
@@ -47,7 +49,7 @@ all **confirmed on 26 Oct 2026** for the Oct 28 release. Decision numbers are in
 | Scoring | Every judge scores every submitted team of every event; there's no assignment step. Scoring opens when the event's submissions close and scores can be edited until results are published. Scores are whole numbers from 0 to the criterion's max. A judge can save with some criteria empty ("In progress"); "Scored" means every criterion has a score. An event is "in judging" when submissions are closed, results aren't published, and it has at least one submission (1, 2) |
 | Ranking | Per criterion, the judges' scores are averaged and divided by the max score; a criterion nobody scored counts as 0. The total is the weighted sum, 0–100, shown with one decimal. **Tie-break:** the highest-weight criterion, then the next highest, and so on; teams still tied share a rank (1, 1, 3). Teams without a submission aren't ranked; the organizer preview lists them separately (10) |
 | Publishing | Part of "Open and close registration and submissions". Publishing needs submissions closed and criteria set, asks for confirmation and can't be undone. Afterwards every switch is disabled and scores are locked. Submissions can't reopen once any score exists, and closing submissions asks for confirmation. The ranking is hidden until published and then shows rank, team, members and total only, never individual judges' scores (3, 10) |
-| Comments | After the release. When built: only judges can comment; comments are visible to the team and to organizers; judges can edit or delete their own comments |
+| Comments | Built in 0.2.0. Only judges comment, one comment per judge per team, while scoring is open (submissions closed, results not published); they can edit or clear it until then. Organizers see every comment with the judge's name. The team sees its comments once results are published, without the judges' names, like the ranking (J3) |
 | Judge role | The organizer assigns the Judge role. Every user has exactly one role. Role changes are participant ↔ judge only, and a participant who's on a team in any event can't become a judge. Nobody changes their own role (11) |
 | Permissions | Every permission is enforced on the server, not only hidden in the interface. Authorization re-reads the role from the database on every request, so a role change applies without logging in again (8) |
 | Display | All times are shown in GMT+5 (Tashkent) as `26 Oct 2026, 14:05`. A signed-in user opening `/` goes to their role home: `/my-events`, `/judge` or `/organizer` |

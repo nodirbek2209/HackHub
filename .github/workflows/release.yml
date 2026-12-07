@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a tag like v1.2.3 publishes a GitHub release whose notes are that
-# version's section of CHANGELOG.md. The steps are in CONTRIBUTING.md.
+# version's section of CHANGELOG.md, titled with its release type
+# (MAJOR, MINOR or PATCH). The steps are in CONTRIBUTING.md.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+*']
@@ -38,6 +39,13 @@ jobs:
             echo "::error::CHANGELOG.md has no section for $VERSION"
             exit 1
           fi
+          # Every release names its type (CONTRIBUTING.md > Changelog and Releases).
+          type="$(grep -oE 'Release type: (MAJOR|MINOR|PATCH)' release-notes.md | head -n 1 | cut -d' ' -f3)"
+          if [ -z "$type" ]; then
+            echo "::error::The $VERSION section needs a 'Release type: MAJOR, MINOR or PATCH' line"
+            exit 1
+          fi
+          echo "RELEASE_TYPE=$type" >> "$GITHUB_ENV"
 
       - name: Publish the GitHub release
         env:
@@ -45,4 +53,4 @@ jobs:
         run: |
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md --verify-tag $prerelease
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME ($RELEASE_TYPE)" --notes-file release-notes.md --verify-tag $prerelease

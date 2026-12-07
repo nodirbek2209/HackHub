@@ -17,6 +17,8 @@ const base: EventProgress = {
   teams: 0,
   submissions: 0,
   scoredTeams: 0,
+  unevenTeams: 0,
+  judges: 0,
   scoreCount: 0,
   criteria: [],
 };
@@ -62,14 +64,32 @@ describe("eventPhase and nextStep", () => {
     const ready = at({ submissions: 2, criteria: SET, scoreCount: 6 });
     expect(nextStep(ready, "Demo")).toMatchObject({
       kind: "publishResults",
-      blocker: null,
+      blocker:
+        "2 of 2 submitted teams have no complete scorecard yet. A judge has to score every criterion first.",
       confirm: { title: "Publish results for Demo?" },
-      note: "Only 0 of 2 submitted teams have been scored on every criterion. Check with your judges first.",
     });
-    expect(nextStep({ ...ready, scoredTeams: 2 }, "Demo").note).toBeUndefined();
-    expect(nextStep({ ...ready, scoredTeams: 1 }, "Demo").note).toMatch(
-      /^Only 1 of 2 submitted teams has been scored/,
+    expect(nextStep({ ...ready, scoredTeams: 1 }, "Demo").blocker).toMatch(
+      /^1 of 2 submitted teams has no complete scorecard yet/,
     );
+  });
+
+  it("once every team is scored, publishing is allowed; uneven panels are a note", () => {
+    const scored = at({
+      submissions: 2,
+      criteria: SET,
+      scoreCount: 6,
+      scoredTeams: 2,
+      judges: 2,
+    });
+    expect(nextStep(scored, "Demo")).toMatchObject({
+      kind: "publishResults",
+      blocker: null,
+    });
+    expect(nextStep(scored, "Demo").note).toBeUndefined();
+    expect(nextStep({ ...scored, unevenTeams: 1 }, "Demo")).toMatchObject({
+      blocker: null,
+      note: "1 team wasn't fully scored by all 2 judges, so its averages come from fewer judges. Check with your judges first.",
+    });
   });
 
   it("criteria that don't total 100% still ask for criteria", () => {

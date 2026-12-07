@@ -337,7 +337,8 @@ show under the field. Errors that aren't about one field show above the form.
 
 - **Rules for the controls.**
   - Publish is available only when submissions are closed and the criteria are set. Otherwise it's disabled with the reason: "Close submissions first." / "Set the judging criteria first."
-  - Before publishing, the dialog reminds the organizer to check that every team has been scored. HackHub doesn't track this (see [Scope decisions](02-scope-decisions.md#consequences-of-the-cuts)). It links to the ranking preview.
+  - Publish is also disabled while a submitted team has no complete scorecard: "{n} of {m} submitted teams have no complete scorecard yet. A judge has to score every criterion first." (see [Scope decisions](02-scope-decisions.md#consequences-of-the-cuts)).
+  - When some teams were fully scored by fewer judges than others, the dialog says so before publishing: "{n} teams weren't fully scored by all {j} judges, so their averages come from fewer judges. Check with your judges first." It links to the ranking preview.
   - Submissions can't be reopened once any score exists: "Judges have started scoring, so submissions can't reopen."
   - **Results published (frame).** All three controls are disabled, with "Results were published on {date}." and a link to the public event page.
 - **Feedback.** Each switch change shows a toast: "Registration opened.", "Registration closed.", "Submissions opened.", "Submissions closed.", "Results published." The switch shows a pending state until the server confirms; if it fails, it goes back and shows "Couldn't update the event. Try again."
@@ -381,6 +382,7 @@ show under the field. Errors that aren't about one field show above the form.
 - **Purpose.** See the ranking before publishing it, as part of the manual review.
 - **Data.** The same table as the published ranking: rank, team, members, total (0–100), plus a "Judges" column with how many judges scored each team, for the manual review. Teams without a submission
   aren't ranked; they're listed under the table as "Not ranked (no submission): {team names}" (**Decision 10**).
+- **Coverage notices.** Until the results are published, above the table: "Still to score before you can publish" with the teams that have no complete scorecard, and "Not fully scored by every judge" with the teams that have fewer complete scorecards than the number of judges who scored in the event.
 - **Notes shown on the page.** "A criterion nobody scored counts as 0 for that team." and "Ties are broken by the highest-weight criterion, then the next."
 - **Actions.** "Publish results" (same rules and dialog as the overview). After publishing: the page says "Results were published." and links to the public event page. (As built: no date, because the schema stores no publish time; the overview does the same.)
 - **States.** **Not ready (frame):** before submissions close or before criteria exist: "The ranking appears once submissions are closed and criteria are set." **No scores yet:** the table with every total 0 and the line "No scores yet."
@@ -510,7 +512,7 @@ Don't design these now. They stay in the Backlog, labelled for after the Oct 28 
 |---|---|---|
 | #14 | Event schedule and challenge brief (P6, O7) | The event page has no schedule or brief section yet. Leave room for one if that's easy |
 | #15 | Judge sees only assigned teams (J2) | Superseded by decision 1. The judge's team list is part of #8 |
-| #17 | Judge comments on teams (J3) | No comment box on the judge or team pages |
+| #17 | Judge comments on teams (J3) | **Built in 0.2.0**: "Your comment" under the scorecard, "Feedback from the judges" on the team page after publishing, "Judges' comments" in the organizer's team panel |
 | #19 | Auto-assign judges (O6) | No judges tab on organizer pages |
 | #31 | Team member roles (P7) | No role per member on the team page |
 | #18 | Dedicated responsive pass (S2) | The phone frames in this spec are still required. #18 is the later polish pass |

@@ -6,6 +6,7 @@ import {
   registrationBlocker,
   submissionsBlocker,
 } from "@/lib/domain/event-switches";
+import { unevenPanelNote } from "@/lib/domain/judging-coverage";
 
 // The organizer's command centre (redesign, Wed 28 Oct): which phase the event
 // is in, a readiness checklist and the one next step. Pure functions over the
@@ -20,6 +21,10 @@ export type EventProgress = EventState & {
   submissions: number;
   /** Submitted teams that at least one judge has scored on every criterion. */
   scoredTeams: number;
+  /** Scored teams that part of the judging panel hasn't fully scored. */
+  unevenTeams: number;
+  /** How many judges have scored anything in the event. */
+  judges: number;
   scoreCount: number;
   criteria: { weightPercent: number }[];
 };
@@ -145,11 +150,13 @@ export function nextStep(e: EventProgress, eventName: string): NextStep {
             "Everyone will see the ranking, and judges can't change scores any more. This can't be undone.",
           action: "Publish results",
         },
-        blocker: publishBlocker(e, e.criteria, e.submissions > 0),
-        note:
-          e.scoredTeams < e.submissions
-            ? `Only ${e.scoredTeams} of ${e.submissions} submitted teams ${e.scoredTeams === 1 ? "has" : "have"} been scored on every criterion. Check with your judges first.`
-            : undefined,
+        blocker: publishBlocker(
+          e,
+          e.criteria,
+          e.submissions,
+          e.submissions - e.scoredTeams,
+        ),
+        note: unevenPanelNote(e.unevenTeams, e.judges),
       };
     case "results":
       return {

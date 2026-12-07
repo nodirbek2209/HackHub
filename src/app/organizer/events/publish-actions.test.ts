@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "@/generated/prisma/enums";
 
 // publishResults (#12): the server refuses to publish an event nobody
-// submitted to, even though its submissions are "closed" (they never opened).
+// submitted to, even though its submissions are "closed" (they never opened),
+// and one where a submitted team has no complete scorecard.
 // The real guards and rules run against a mocked session and database.
 
 vi.mock("server-only", () => ({}));
@@ -24,7 +25,8 @@ const db = {
   user: { findUnique: vi.fn() },
   event: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
   criterion: { findMany: vi.fn() },
-  submission: { count: vi.fn() },
+  team: { findMany: vi.fn() },
+  score: { groupBy: vi.fn() },
   $queryRaw: vi.fn(),
 };
 vi.mock("@/lib/prisma", () => ({
@@ -46,6 +48,17 @@ function signInAs(role: Role) {
   });
 }
 
+/** Two criteria (below), so a complete scorecard has 2 scores. */
+const TEAMS = [
+  { id: "team-a", name: "Alpha" },
+  { id: "team-b", name: "Beta" },
+];
+const card = (teamId: string, judgeId: string, scored: number) => ({
+  teamId,
+  judgeId,
+  _count: { _all: scored },
+});
+
 const CLOSED = {
   registrationOpen: true,
   submissionsOpen: false,
@@ -66,24 +79,55 @@ beforeEach(() => {
     { weightPercent: 60 },
     { weightPercent: 40 },
   ]);
+  db.team.findMany.mockResolvedValue(TEAMS);
+  db.score.groupBy.mockResolvedValue([
+    card("team-a", "judge-1", 2),
+    card("team-b", "judge-1", 2),
+  ]);
 });
 
 describe("publishResults", () => {
   it("refuses an event with no submissions, and writes nothing", async () => {
-    db.submission.count.mockResolvedValue(0);
+    db.team.findMany.mockResolvedValue([]);
+    db.score.groupBy.mockResolvedValue([]);
     expect(await publishResults("event-1")).toEqual({
       ok: false,
       formError:
         "You can publish once at least one team has submitted and submissions are closed.",
     });
-    expect(db.submission.count).toHaveBeenCalledWith({
-      where: { team: { eventId: "event-1" } },
+    expect(db.team.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { eventId: "event-1", submission: { isNot: null } },
+      }),
+    );
+    expect(db.event.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses while a submitted team has no complete scorecard, and writes nothing", async () => {
+    // Beta's only scorecard has 1 of the 2 criteria.
+    db.score.groupBy.mockResolvedValue([
+      card("team-a", "judge-1", 2),
+      card("team-b", "judge-1", 1),
+    ]);
+    expect(await publishResults("event-1")).toEqual({
+      ok: false,
+      formError:
+        "1 of 2 submitted teams has no complete scorecard yet. A judge has to score every criterion first.",
     });
     expect(db.event.update).not.toHaveBeenCalled();
   });
 
-  it("publishes once a team has submitted and submissions are closed", async () => {
-    db.submission.count.mockResolvedValue(2);
+  it("publishes with uneven panels: a second judge who scored one team doesn't block", async () => {
+    db.score.groupBy.mockResolvedValue([
+      card("team-a", "judge-1", 2),
+      card("team-b", "judge-1", 2),
+      card("team-a", "judge-2", 2),
+    ]);
+    expect(await publishResults("event-1")).toMatchObject({ ok: true });
+    expect(db.event.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("publishes once every submitted team is scored and submissions are closed", async () => {
     expect(await publishResults("event-1")).toEqual({
       ok: true,
       message: "Results published.",
@@ -99,7 +143,6 @@ describe("publishResults", () => {
       ...CLOSED,
       submissionsOpen: true,
     });
-    db.submission.count.mockResolvedValue(3);
     expect(await publishResults("event-1")).toMatchObject({
       ok: false,
       formError: "Close submissions first.",
@@ -110,7 +153,7 @@ describe("publishResults", () => {
   it("refuses a participant before reading anything", async () => {
     signInAs("PARTICIPANT");
     await expect(publishResults("event-1")).rejects.toThrow("NEXT_REDIRECT");
-    expect(db.submission.count).not.toHaveBeenCalled();
+    expect(db.team.findMany).not.toHaveBeenCalled();
     expect(db.event.update).not.toHaveBeenCalled();
   });
 });

@@ -8,6 +8,7 @@ import {
   registrationBlocker,
   submissionsBlocker,
 } from "@/lib/domain/event-switches";
+import { scoringCompleteness } from "@/lib/domain/scoring-completeness";
 
 // docs/08 > Event overview; docs/02 > Publishing, Decisions 3 and 6. TC-123.
 
@@ -108,6 +109,42 @@ describe("publishBlocker", () => {
   it("refuses without criteria", () => {
     expect(publishBlocker(event(false, false), [], true)).toBe(
       "Set the judging criteria first.",
+    );
+  });
+
+  it("refuses while judging is incomplete, and names how many scorecards are missing", () => {
+    const scoring = scoringCompleteness({
+      judgeIds: ["j1", "j2"],
+      teamIds: ["t1"],
+      criterionCount: 2,
+      cards: [{ teamId: "t1", judgeId: "j1", count: 2 }],
+    });
+    expect(
+      publishBlocker(event(false, false), demoCriteria, true, scoring),
+    ).toMatch(/1 of 2 scorecards are missing/);
+  });
+
+  it("allows publishing once judging is complete", () => {
+    const scoring = scoringCompleteness({
+      judgeIds: ["j1"],
+      teamIds: ["t1"],
+      criterionCount: 2,
+      cards: [{ teamId: "t1", judgeId: "j1", count: 2 }],
+    });
+    expect(
+      publishBlocker(event(false, false), demoCriteria, true, scoring),
+    ).toBeNull();
+  });
+
+  it("checks the earlier rules before the scoring rule", () => {
+    const none = scoringCompleteness({
+      judgeIds: [],
+      teamIds: [],
+      criterionCount: 0,
+      cards: [],
+    });
+    expect(publishBlocker(event(true, false), demoCriteria, true, none)).toBe(
+      "Close submissions first.",
     );
   });
 

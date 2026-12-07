@@ -6,6 +6,7 @@ import {
   registrationBlocker,
   submissionsBlocker,
 } from "@/lib/domain/event-switches";
+import type { ScoringCompleteness } from "@/lib/domain/scoring-completeness";
 
 // The organizer's command centre (redesign, Wed 28 Oct): which phase the event
 // is in, a readiness checklist and the one next step. Pure functions over the
@@ -22,6 +23,12 @@ export type EventProgress = EventState & {
   scoredTeams: number;
   scoreCount: number;
   criteria: { weightPercent: number }[];
+  /**
+   * Whether every judge has scored every submitted team on every criterion
+   * (scoring-completeness.ts). The overview passes it so the card and the
+   * publish action agree; without it the old "scored" count is all there is.
+   */
+  scoring?: ScoringCompleteness;
 };
 
 /**
@@ -145,9 +152,9 @@ export function nextStep(e: EventProgress, eventName: string): NextStep {
             "Everyone will see the ranking, and judges can't change scores any more. This can't be undone.",
           action: "Publish results",
         },
-        blocker: publishBlocker(e, e.criteria, e.submissions > 0),
+        blocker: publishBlocker(e, e.criteria, e.submissions > 0, e.scoring),
         note:
-          e.scoredTeams < e.submissions
+          !e.scoring && e.scoredTeams < e.submissions
             ? `Only ${e.scoredTeams} of ${e.submissions} submitted teams ${e.scoredTeams === 1 ? "has" : "have"} been scored on every criterion. Check with your judges first.`
             : undefined,
       };
@@ -205,17 +212,36 @@ export function readinessChecks(e: EventProgress): ReadinessCheck[] {
       done: e.submissions > 0,
       fix: "participants",
     },
+    scoringCheck(e),
     {
+      label: "Results published",
+      done: e.resultsPublished,
+    },
+  ];
+}
+
+/** "Every judge has scored every team": the same rule the publish action checks. */
+function scoringCheck(e: EventProgress): ReadinessCheck {
+  const { scoring } = e;
+  if (!scoring) {
+    return {
       label:
         e.submissions === 0
           ? "All submitted teams scored"
           : `All submitted teams scored (${e.scoredTeams} of ${e.submissions})`,
       done: e.submissions > 0 && e.scoredTeams >= e.submissions,
       fix: "ranking",
-    },
-    {
-      label: "Results published",
-      done: e.resultsPublished,
-    },
-  ];
+    };
+  }
+  if (e.submissions === 0) {
+    return { label: "All submitted teams scored", done: false, fix: "ranking" };
+  }
+  if (scoring.judges === 0) {
+    return { label: "At least 1 judge", done: false, fix: "ranking" };
+  }
+  return {
+    label: `Every judge scored every team (${scoring.completeCards} of ${scoring.expectedCards} scorecards)`,
+    done: scoring.complete,
+    fix: "ranking",
+  };
 }

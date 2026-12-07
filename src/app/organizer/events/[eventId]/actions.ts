@@ -11,6 +11,7 @@ import {
   submissionsBlocker,
 } from "@/lib/domain/event-switches";
 import { prisma } from "@/lib/prisma";
+import { getScoringCompleteness } from "@/lib/queries/scoring-completeness";
 import { eventSwitchSchema } from "@/lib/validation/event-switch";
 
 // The event overview's switches and "Publish results" (docs/08 > Event
@@ -94,9 +95,11 @@ export async function setSubmissionsOpen(
 
 /**
  * Publishes the results: the ranking shows on the public event page, scores
- * lock and every switch is disabled (Decision 3). Needs submissions closed and
- * the criteria set. It can't be undone. It reads no form fields, so the bound
- * action fits `useActionState` without taking `(prev, formData)`.
+ * lock and every switch is disabled (Decision 3). Needs submissions closed,
+ * the criteria set and judging finished (every judge has scored every
+ * submitted team on every criterion). It can't be undone. It reads no form
+ * fields, so the bound action fits `useActionState` without taking
+ * `(prev, formData)`.
  */
 export async function publishResults(eventId: string): Promise<ActionState> {
   const { user } = await requireOwnedEvent(eventId);
@@ -112,7 +115,19 @@ export async function publishResults(eventId: string): Promise<ActionState> {
       const submissions = await tx.submission.count({
         where: { team: { eventId } },
       });
-      const refused = publishBlocker(event, criteria, submissions > 0);
+      // Saving scores takes FOR SHARE on the event row, so none can land
+      // between this read and the update below.
+      const scoring = await getScoringCompleteness(
+        tx,
+        eventId,
+        criteria.length,
+      );
+      const refused = publishBlocker(
+        event,
+        criteria,
+        submissions > 0,
+        scoring,
+      );
       if (refused) throw new RuleError(refused);
       await tx.event.update({
         where: { id: eventId },

@@ -22,8 +22,10 @@ import { useActionResult } from "@/lib/forms/use-action-result";
 
 // "Publish results" with its confirm dialog (docs/08 > Event overview,
 // Decision 3). Publishing can't be undone, so the dialog also reminds the
-// organizer to check the ranking preview: HackHub doesn't track whether every
-// team has been scored. The ranking preview can render this button too.
+// organizer to check the ranking preview. The button is only enabled once every
+// judge has scored every team (scoring-completeness.ts), so the dialog doesn't
+// ask the organizer to chase scores. The ranking preview can render this
+// button too.
 
 type Props = {
   eventName: string;
@@ -85,15 +87,14 @@ export function PublishResultsButton({
                   scores any more. This can&apos;t be undone.
                 </p>
                 <p>
-                  HackHub doesn&apos;t track whether every team has been scored.
-                  Ask your judges, and check the{" "}
+                  Every judge has scored every team. Check the{" "}
                   <Link
                     href={rankingHref}
                     className="text-foreground underline underline-offset-4"
                   >
                     ranking preview
                   </Link>{" "}
-                  first.
+                  once more first.
                 </p>
               </div>
             </AlertDialogDescription>

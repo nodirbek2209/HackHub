@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { scoringCompleteness } from "./scoring-completeness";
 import {
   nextStep,
   progressPhase,
@@ -125,6 +126,47 @@ describe("readinessChecks", () => {
     });
     const all = readinessChecks(at({ submissions: 3, scoredTeams: 3 }));
     expect(all[4].done).toBe(true);
+  });
+
+  it("counts scorecards when the overview passes the judging rule", () => {
+    const scoring = (count: number) =>
+      scoringCompleteness({
+        judgeIds: ["j1", "j2"],
+        teamIds: ["t1"],
+        criterionCount: 2,
+        cards: [
+          { teamId: "t1", judgeId: "j1", count: 2 },
+          { teamId: "t1", judgeId: "j2", count },
+        ],
+      });
+    const partly = readinessChecks(
+      at({ submissions: 1, scoredTeams: 1, scoring: scoring(1) }),
+    );
+    expect(partly[4]).toMatchObject({
+      label: "Every judge scored every team (1 of 2 scorecards)",
+      done: false,
+    });
+    const all = readinessChecks(
+      at({ submissions: 1, scoredTeams: 1, scoring: scoring(2) }),
+    );
+    expect(all[4].done).toBe(true);
+  });
+
+  it("blocks the publish step until judging is complete", () => {
+    const ready = at({
+      submissions: 1,
+      scoredTeams: 1,
+      criteria: SET,
+      scoring: scoringCompleteness({
+        judgeIds: ["j1", "j2"],
+        teamIds: ["t1"],
+        criterionCount: 2,
+        cards: [{ teamId: "t1", judgeId: "j1", count: 2 }],
+      }),
+    });
+    const step = nextStep(ready, "Demo");
+    expect(step.kind).toBe("publishResults");
+    expect(step.blocker).toMatch(/1 of 2 scorecards are missing/);
   });
 
   it("is all done for a published event", () => {

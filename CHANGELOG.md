@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- Results can only be published once every judge has scored every submitted team on every criterion. Before, a missing
+  score counted as 0 and the ranking could be published with it, and publishing can't be undone. The event overview and
+  the ranking preview say how many scorecards are missing, and the preview marks each team some judge hasn't finished
+  as "Partial".
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

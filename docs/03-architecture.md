@@ -121,7 +121,9 @@ For each team *t*:
 4. **Tie-break.** For teams with equal totals, compare normalized scores on the criterion with the highest weight, then the next highest, and so on.
    If teams are still tied after all criteria, they share the rank.
 
-Teams without a submission aren't ranked, and a criterion nobody scored counts as 0 for that team (Decision 10).
+Teams without a submission aren't ranked, and a criterion nobody scored counts as 0 for that team (Decision 10). Because
+of that, results can only be published once every judge has scored every submitted team on every criterion
+(`lib/domain/scoring-completeness.ts`, [engineering decision](09-engineering-decision-ranking.md)).
 Totals are compared rounded to 6 decimals and shown with one.
 
 Averaging and normalizing (step 1) keep the ranking fair when teams have different numbers of judges, or when

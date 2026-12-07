@@ -9,8 +9,10 @@ vi.mock("server-only", () => ({}));
 const criterionFindMany = vi.fn();
 const teamFindMany = vi.fn();
 const scoreFindMany = vi.fn();
+const userFindMany = vi.fn();
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    user: { findMany: (args: unknown) => userFindMany(args) },
     criterion: { findMany: (args: unknown) => criterionFindMany(args) },
     team: { findMany: (args: unknown) => teamFindMany(args) },
     score: { findMany: (args: unknown) => scoreFindMany(args) },
@@ -84,6 +86,7 @@ describe("getEventRanking", () => {
     criterionFindMany.mockReset().mockResolvedValue(criteria);
     teamFindMany.mockReset().mockResolvedValue(teams);
     scoreFindMany.mockReset().mockResolvedValue(scores);
+    userFindMany.mockReset().mockResolvedValue([{ id: "j1" }, { id: "j2" }]);
   });
 
   it("queries only this event's rows", async () => {
@@ -124,5 +127,43 @@ describe("getEventRanking", () => {
       [0, 1],
       [0, 1],
     ]);
+  });
+
+  it("reports which teams some judge hasn't fully scored", async () => {
+    const { completeness } = await getEventRanking("event-1");
+
+    // Two judges × two submitted teams; each team has one finished scorecard
+    // at most (the fixtures leave a criterion out for every judge).
+    expect(userFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { role: "JUDGE" } }),
+    );
+    expect(completeness.complete).toBe(false);
+    expect(completeness.expectedCards).toBe(4);
+    expect(completeness.completeCards).toBe(1);
+    expect(completeness.byTeam.t1).toMatchObject({
+      judgesDone: 1,
+      judgesExpected: 2,
+      complete: false,
+    });
+    expect(completeness.byTeam.t3).toBeUndefined();
+  });
+
+  it("reports complete when every judge scored every submitted team", async () => {
+    scoreFindMany.mockResolvedValue(
+      ["t1", "t2"].flatMap((teamId) =>
+        ["j1", "j2"].flatMap((judgeId) =>
+          ["idea", "demo"].map((criterionId) => ({
+            teamId,
+            criterionId,
+            judgeId,
+            value: 5,
+          })),
+        ),
+      ),
+    );
+
+    const { completeness } = await getEventRanking("event-1");
+
+    expect(completeness.complete).toBe(true);
   });
 });

@@ -314,8 +314,8 @@ results.
 **Good to know:**
 - Judges can score once submissions are closed.
 - Submissions can't reopen once any judge has scored.
-- Publishing needs at least one team to have submitted, submissions closed and criteria set. It can't be undone, and
-  afterwards scores are locked.
+- Publishing needs at least one team to have submitted, submissions closed, criteria set and every judge to have scored
+  every submitted team on every criterion. It can't be undone, and afterwards scores are locked.
 
 **Steps:**
 
@@ -328,8 +328,9 @@ results.
    Select its button, then confirm. You see "Registration opened.", "Submissions opened.", "Submissions closed." or
    "Results published." The order is: open registration, open submissions, close submissions (judges can then
    score), publish the results. If criteria aren't set when judging starts, the card sends you to **Criteria** first.
-4. Before publishing, the card tells you if some submitted teams haven't been scored on every criterion yet. The
-   confirmation also reminds you to check the ranking preview. Publishing can't be undone.
+4. Until every judge has scored every submitted team on every criterion, the card says how many scorecards are missing
+   and **Publish results** stays disabled. The confirmation also reminds you to check the ranking preview. Publishing
+   can't be undone.
 5. To do something out of order, open **Manual controls**: the **Registration** and **Submissions** switches and
    **Publish results** are there, with the same rules. Closing submissions asks you to confirm, and a switch that
    can't change says why.
@@ -371,8 +372,9 @@ page says "Nobody has registered yet."; before any team forms, "No teams yet."
 - Teams are ranked by weighted total score (0–100). A criterion nobody scored counts as 0 for that team.
 - Ties are broken by the highest-weight criterion, then the next.
 - Teams without a submission aren't ranked; they're listed under the table.
-- HackHub doesn't track which teams are still unscored. Use the number of judges per team in the preview and ask the
-  judges before you publish.
+- A team that some judge hasn't fully scored is marked **Partial: 1 of 2 judges done**. **Publish results** stays
+  disabled until no team is marked, so ask the judges who are still missing. Every user with the Judge role counts as
+  a judge; change a role under **Users** if someone shouldn't.
 
 **Steps:**
 
@@ -381,7 +383,7 @@ page says "Nobody has registered yet."; before any team forms, "No teams yet."
 2. Read the table: rank, team, members, the number of **Judges** who scored each team, and the total. If nobody has
    scored yet, every total is 0 and the page says "No scores yet."
 3. Teams without a submission are listed under the table as "Not ranked (no submission)".
-4. When every judge has finished, select **Publish results** and confirm. Publishing can't be undone: scores lock and
+4. When every judge has finished, **Publish results** becomes available; select it and confirm. Publishing can't be undone: scores lock and
    the ranking appears on the public event page. You can also publish from the event's overview.
 5. Afterwards the page says "Results were published." with a link to the public event page.
 

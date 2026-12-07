@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 
 import { RankingTotal } from "@/components/ranking/ranking-total";
 import type { RankedTeam } from "@/lib/domain/ranking";
+import type { ScoringCompleteness } from "@/lib/domain/scoring-completeness";
 import type { RankingMember, RankingTeam } from "@/lib/queries/ranking";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,11 @@ type Props = {
   viewerTeamId?: string;
   /** Organizer preview: also show how many judges scored each team. */
   showJudgeCount?: boolean;
+  /**
+   * Organizer preview: marks a team that some judge hasn't fully scored.
+   * Left out on the public page, where publishing already required it.
+   */
+  completeness?: ScoringCompleteness;
 };
 
 /**
@@ -82,8 +88,21 @@ function Rank({ rank }: { rank: number }) {
       <span className="sr-only">Rank </span>
       {rank}
       {leader && (
-        <TrophyIcon role="img" className="size-4 text-live" aria-label="Leader" />
+        <TrophyIcon
+          role="img"
+          className="size-4 text-live"
+          aria-label="Leader"
+        />
       )}
+    </span>
+  );
+}
+
+/** "Partial: 1 of 2 judges" in words, so it isn't carried by colour alone. */
+function Partial({ done, expected }: { done: number; expected: number }) {
+  return (
+    <span className="rounded-full border border-live/60 px-2 py-0.5 text-xs font-medium">
+      Partial: {done} of {expected} {expected === 1 ? "judge" : "judges"} done
     </span>
   );
 }
@@ -108,7 +127,12 @@ export function RankingTable({
   linkMembers,
   viewerTeamId,
   showJudgeCount = false,
+  completeness,
 }: Props) {
+  const partial = (teamId: string) => {
+    const team = completeness?.byTeam[teamId];
+    return team && !team.complete ? team : null;
+  };
   return (
     <>
       <table className="hidden w-full border-separate border-spacing-0 md:table">
@@ -143,6 +167,7 @@ export function RankingTable({
           {rows.map((row, i) => {
             const mine = row.team.id === viewerTeamId;
             const leader = row.rank === 1;
+            const incomplete = partial(row.team.id);
             return (
               <tr
                 key={row.team.id}
@@ -163,6 +188,12 @@ export function RankingTable({
                       {row.team.name}
                     </span>
                     {mine && <YourTeam />}
+                    {incomplete && (
+                      <Partial
+                        done={incomplete.judgesDone}
+                        expected={incomplete.judgesExpected}
+                      />
+                    )}
                   </span>
                 </td>
                 <td className="border-b px-4 py-4 align-middle text-sm text-muted-foreground">
@@ -189,6 +220,7 @@ export function RankingTable({
         {rows.map((row, i) => {
           const mine = row.team.id === viewerTeamId;
           const leader = row.rank === 1;
+          const incomplete = partial(row.team.id);
           return (
             <li
               key={row.team.id}
@@ -208,6 +240,12 @@ export function RankingTable({
                     {row.team.name}
                   </span>
                   {mine && <YourTeam />}
+                  {incomplete && (
+                    <Partial
+                      done={incomplete.judgesDone}
+                      expected={incomplete.judgesExpected}
+                    />
+                  )}
                 </span>
                 <div className="text-sm text-muted-foreground">
                   <span className="sr-only">Members: </span>

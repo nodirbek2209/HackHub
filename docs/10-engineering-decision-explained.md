@@ -67,6 +67,9 @@ A keyword search can miss things, so the exact claim is "we found none", not "no
 | Tests that broke | 3–5 | 6, all fixed |
 | Tests passing at the end | n/a | 499 (480 before), none failing |
 
+The 732 counts only the code change (`git diff --shortstat 70a0343 10755c9`). A pull request into `master` shows more,
+because it also counts the docs and the release work already on the branch.
+
 We were off on lines and slightly on broken tests. The tests took far more lines than we expected, and we named the
 wrong second test file: we did not think of the ranking query tests, which broke because the query now also reads the
 judges.

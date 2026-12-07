@@ -123,6 +123,12 @@ Measured with `git diff 70a0343 HEAD` (the commit with the predictions against t
 | Tests broken | 3–5 (`publish-actions.test.ts`, `event-readiness.test.ts`) | **6 broke, 0 left failing**: 3 in `publish-actions.test.ts` (their database mock had no judges, teams or scorecards) and 3 in `queries/ranking.test.ts` (no `user` model in the mock). `event-readiness.test.ts` did not break, because `scoring` is optional there |
 | Tests after | n/a | 499 passed, 1 skipped (a database test that needs a live database), 0 failed; 19 new tests. Typecheck and lint clean |
 
+**Which line count to use.** The 732 above is the code change only: `git diff 70a0343 10755c9`, the implementation
+commit against the commit with the predictions. A pull request into `master` shows a bigger number (for example
++1,064 −64, 34 files), because it counts all the commits on the branch since `master`: the two docs files, the merge,
+and the release and changelog work that was already on `feature/new-version` (such as `.github/workflows/release.yml`).
+None of that is part of this task. To check the 732, run `git diff --shortstat 70a0343 10755c9`.
+
 What the prediction got wrong:
 
 - **Lines:** about 60% more than predicted. The tests came to 306 lines, much more than I allowed for: three test files

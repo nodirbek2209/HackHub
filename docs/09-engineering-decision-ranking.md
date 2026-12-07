@@ -86,6 +86,62 @@ Predictions for E:
 - `publishBlocker` gets an optional fourth parameter, so its own tests don't break. The tests that break are the ones
   that mock the database inside `publishResults` and the ones asserting the old "scored" count.
 
+## 5. Implementation
+
+Alternative E, on the branch `feature/complete-scores-guard`, in two commits: the decision write-up (`70a0343`, steps
+1–4) and the implementation (`10755c9`).
+
+- `lib/domain/scoring-completeness.ts`: the one rule (pure, tested).
+- `lib/queries/scoring-completeness.ts`: loads judges, submitted teams and scorecards; takes the database client so the
+  publish action reads it inside its transaction, under the event row lock.
+- `publishBlocker` takes the result as an optional fourth argument, and the publish action, the overview card and
+  readiness list and the ranking preview all pass the same value.
+- Ranking preview: a "Partial: 1 of 2 judges done" mark on each team a judge hasn't finished (text, not colour only).
+
+Checked by hand against the demo seed, "Demo Hack · judging" (two judges, one of them with three scores on one team):
+the preview marks both submitted teams as Partial, and the ranking page and the overview both say "Scoring isn't
+finished: 3 of 4 scorecards are missing." The first check showed no badge because the dev server had kept a stale copy
+of `lib/queries/ranking.ts`; restarting `next dev` fixed it, and nothing in the code changed.
+
 ## 6. Results
 
-_Filled in after the implementation._
+Measured with `git diff 70a0343 HEAD` (the commit with the predictions against the implementation) and
+`npx vitest run`. Baseline before any change: 480 passed, 1 skipped, typecheck and lint clean.
+
+| | Predicted | Actual |
+|---|---|---|
+| Time | 6–8 hours | Commit to commit: 5 minutes (16:13 to 16:18 on 7 Dec). The whole session, with the baseline run, reading the code, the manual check and the docs, was about 20 minutes. This was done with an AI assistant, so it is not comparable with the one-developer estimate |
+| Lines changed | ~450 | **732** (674 added, 58 deleted) in 22 files: 392 in source, 306 in tests, 34 in docs and the changelog |
+| New files | 1 domain file and its test, 1 query helper | Same: 3 files |
+| Tests broken | 3–5 (`publish-actions.test.ts`, `event-readiness.test.ts`) | **6 broke, 0 left failing**: 3 in `publish-actions.test.ts` (their database mock had no judges, teams or scorecards) and 3 in `queries/ranking.test.ts` (no `user` model in the mock). `event-readiness.test.ts` did not break, because `scoring` is optional there |
+| Tests after | n/a | 499 passed, 1 skipped (a database test that needs a live database), 0 failed; 19 new tests. Typecheck and lint clean |
+
+What the prediction got wrong:
+
+- **Lines:** about 60% more than predicted. The tests came to 306 lines, much more than I allowed for: three test files
+  needed new cases, plus the two mocks that had to learn about judges and scorecards.
+- **Tests broken:** I named the wrong second file. I expected the readiness tests to break and overlooked that
+  `getEventRanking` now also reads judges, which broke its mocked-database tests. The count (6) was just above my range.
+- **Hours:** not comparable, see the table. The prediction was for a developer working alone.
+
+What the prediction got right: no change to `rankTeams`, so the ranking tests (`ranking.test.ts`, 283 lines) were
+untouched, and the optional parameter kept `event-switches.test.ts` and `event-readiness.test.ts` passing as they were.
+
+### Would I make the same choice again?
+
+Yes, with one change to the plan. E was the right choice: the problem was never the math, it was that publishing is
+irreversible and three screens each had their own idea of "scored". Having one function that both the server and the
+screens read meant the overview, the preview and the publish action gave the same answer in the manual check. B (guard
+only) would have been faster, and the margin between B and E was small (3.60 against 3.75), but it would have left the
+card saying one thing and the server another.
+
+What I'd do differently: list every place that mocks the database for a changed query before estimating. That would
+have given a better prediction of the broken tests.
+
+Open risks, not fixed here:
+
+- **Judges are every user with the Judge role.** The product has no per-event judge assignment, so a judge who never
+  opens the event blocks publishing for good, and the organizer has no override. The way out today is to change that
+  user's role. A per-event judge list or an organizer override would be a separate decision.
+- The new rule is tested by unit tests and one manual check against the seed. Nobody has yet published a fully scored
+  event end to end in the browser (TC-129 still needs a second tester, as the team's process requires).

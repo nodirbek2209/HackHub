@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-30
+
 ### Added
 
 - This changelog, and a release workflow that publishes a GitHub release with these notes when a `vX.Y.Z` tag is
@@ -39,6 +41,9 @@ First release.
 - Judging: every judge scores every submitted team against the criteria, and HackHub calculates the weighted results.
 - Published final ranking.
 - Docker setup for production behind nginx.
+
+[Unreleased]: https://github.com/nodirbek2209/HackHub/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/nodirbek2209/HackHub/compare/v0.1.0...v0.2.0
 
 [Unreleased]: https://github.com/nodirbek2209/HackHub/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/nodirbek2209/HackHub/releases/tag/v0.1.0

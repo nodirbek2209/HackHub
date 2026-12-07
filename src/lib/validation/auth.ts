@@ -12,10 +12,17 @@ export const emailSchema = z
   .pipe(z.email("Enter a valid email address, like name@example.com."));
 
 /** A new password (Decision 8). Log in only checks that one was entered. */
+export const MAX_PASSWORD_BYTES = 72;
+const utf8Length = (text: string) => new TextEncoder().encode(text).length;
+
 export const passwordSchema = z
-  .string({ error: "Enter a password." })
-  .min(1, { error: "Enter a password.", abort: true })
-  .min(8, "Use at least 8 characters.");
+    .string({ error: "Enter a password." })
+    .min(1, { error: "Enter a password.", abort: true })
+    .min(8, "Use at least 8 characters.")
+    .refine((password) => utf8Length(password) <= MAX_PASSWORD_BYTES, {
+        error:
+            "Use at most 72 characters (accented letters and emoji count as more than one).",
+    });
 
 /** The /register form (docs/08 > /register). */
 export const registerSchema = z

@@ -9,6 +9,7 @@ import { DUPLICATE_EMAIL } from "@/lib/auth/messages";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validation/auth";
+import { checkPasswordStrength } from "@/lib/password-strength";
 
 // Register needs no role: anyone may create an account (docs/07 > Permission
 // matrix). The email is lowercased by the schema, so "Ana@Example.com" and
@@ -30,6 +31,10 @@ export async function register(
   }
 
   const { email, password } = parsed.data;
+  const strength = checkPasswordStrength(password, { email });
+  if (!strength.ok) {
+    return { ok: false, fieldErrors: { password: [strength.message] }, values };
+  }
 
   try {
     await prisma.user.create({

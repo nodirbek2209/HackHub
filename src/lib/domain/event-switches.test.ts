@@ -87,45 +87,60 @@ describe("publishBlocker", () => {
     "You can publish once at least one team has submitted and submissions are closed.";
 
   it("allows publishing once submissions closed after teams submitted, with criteria set", () => {
-    expect(publishBlocker(event(false, false), demoCriteria, true)).toBeNull();
+    expect(publishBlocker(event(false, false), demoCriteria, 2, 0)).toBeNull();
   });
 
   it("refuses an event whose submissions never opened (closed, nobody submitted)", () => {
-    expect(publishBlocker(event(false, false), demoCriteria, false)).toBe(
+    expect(publishBlocker(event(false, false), demoCriteria, 0, 0)).toBe(
       NO_SUBMISSIONS,
     );
   });
 
   it("refuses while submissions are open, submitted or not", () => {
-    expect(publishBlocker(event(true, false), demoCriteria, true)).toBe(
+    expect(publishBlocker(event(true, false), demoCriteria, 2, 0)).toBe(
       "Close submissions first.",
     );
-    expect(publishBlocker(event(true, false), demoCriteria, false)).toBe(
+    expect(publishBlocker(event(true, false), demoCriteria, 0, 0)).toBe(
       "Close submissions first.",
     );
   });
 
   it("refuses without criteria", () => {
-    expect(publishBlocker(event(false, false), [], true)).toBe(
+    expect(publishBlocker(event(false, false), [], 2, 0)).toBe(
       "Set the judging criteria first.",
     );
   });
 
   it("asks to close submissions before anything else", () => {
-    expect(publishBlocker(event(true, false), [], false)).toBe(
+    expect(publishBlocker(event(true, false), [], 0, 0)).toBe(
       "Close submissions first.",
     );
   });
 
   it("asks for a submission before asking for criteria", () => {
-    expect(publishBlocker(event(false, false), [], false)).toBe(NO_SUBMISSIONS);
+    expect(publishBlocker(event(false, false), [], 0, 0)).toBe(NO_SUBMISSIONS);
+  });
+
+  it("refuses while a submitted team has no complete scorecard", () => {
+    expect(publishBlocker(event(false, false), demoCriteria, 3, 1)).toBe(
+      "1 of 3 submitted teams has no complete scorecard yet. A judge has to score every criterion first.",
+    );
+    expect(publishBlocker(event(false, false), demoCriteria, 3, 2)).toMatch(
+      /^2 of 3 submitted teams have no complete scorecard yet\./,
+    );
+  });
+
+  it("asks for criteria before asking for scores", () => {
+    expect(publishBlocker(event(false, false), [], 2, 2)).toBe(
+      "Set the judging criteria first.",
+    );
   });
 
   it("can't be undone or repeated", () => {
-    expect(publishBlocker(event(false, true), demoCriteria, true)).toBe(
+    expect(publishBlocker(event(false, true), demoCriteria, 2, 0)).toBe(
       SWITCH_MESSAGES.published,
     );
-    expect(publishBlocker(event(false, true), demoCriteria, false)).toBe(
+    expect(publishBlocker(event(false, true), demoCriteria, 0, 0)).toBe(
       SWITCH_MESSAGES.published,
     );
   });

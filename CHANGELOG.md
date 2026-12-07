@@ -14,6 +14,13 @@ Each release says what kind of release it is:
 
 ## [Unreleased]
 
+### Changed
+
+- Publishing results is refused while a submitted team has no complete scorecard (no judge has scored it on every
+  criterion). Before, this was only a note, and the team was published with 0 for the missing criteria.
+- The overview, the ranking preview and the publish dialog warn when some teams were fully scored by fewer judges
+  than others, and the ranking preview names those teams.
+
 ## [0.2.0] - 2026-11-30
 
 **Release type: MINOR.** Adds judge comments. Deploying runs one new database migration, which the migrate step

@@ -23,8 +23,10 @@ end user, Abdurauf for operations staff, and Ollayorbek for the developer. Items
 
 ### Consequences of the cuts
 
-- **Manual score review.** Because the "not yet scored" view was cut, the organizer must check that every
-  team has been scored before publishing the ranking. This step is part of the ranking feature (O5).
+- **Score review.** The "not yet scored" view was cut, so at first the organizer had to check by hand that every
+  team had been scored before publishing. Since 7 Dec 2026 the server refuses to publish while a submitted team has
+  no complete scorecard, and warns when teams were fully scored by different numbers of judges
+  (`lib/domain/judging-coverage.ts`). The ranking preview (O5) names the teams.
 - **Teams form on their own.** Participants find teammates outside the platform, then one of them creates the team
   and the others join it.
 

@@ -22,7 +22,9 @@ import {
   registrationBlocker,
   submissionsBlocker,
 } from "@/lib/domain/event-switches";
+import { unevenPanelNote } from "@/lib/domain/judging-coverage";
 import { prisma } from "@/lib/prisma";
+import { getJudgingCoverage } from "@/lib/queries/judging-coverage";
 import { cn } from "@/lib/utils";
 
 import {
@@ -54,7 +56,7 @@ async function CommandCentre({
 }: Pick<PageProps<"/organizer/events/[eventId]">, "params">) {
   const { eventId } = await params;
   const { event } = await requireOwnedEvent(eventId);
-  const [registrations, teams, submissions, criteria, scoreCount, cards] =
+  const [registrations, teams, submissions, criteria, scoreCount] =
     await Promise.all([
       prisma.eventRegistration.count({ where: { eventId } }),
       prisma.team.count({ where: { eventId } }),
@@ -64,23 +66,10 @@ async function CommandCentre({
         select: { weightPercent: true },
       }),
       prisma.score.count({ where: { criterion: { eventId } } }),
-      // One row per judge and submitted team: how many criteria that judge scored.
-      prisma.score.groupBy({
-        by: ["teamId", "judgeId"],
-        where: { team: { eventId, submission: { isNot: null } } },
-        _count: { _all: true },
-      }),
     ]);
-
-  // A team counts as scored once a judge has scored it on every criterion.
-  const scoredTeams =
-    criteria.length === 0
-      ? 0
-      : new Set(
-          cards
-            .filter((card) => card._count._all >= criteria.length)
-            .map((card) => card.teamId),
-        ).size;
+  // The same rule the publish action checks (lib/domain/judging-coverage).
+  const coverage = await getJudgingCoverage(prisma, eventId, criteria.length);
+  const { scoredTeams } = coverage;
 
   const progress: EventProgress = {
     ...event,
@@ -88,6 +77,8 @@ async function CommandCentre({
     teams,
     submissions,
     scoredTeams,
+    unevenTeams: coverage.uneven.length,
+    judges: coverage.judges,
     scoreCount,
     criteria,
   };
@@ -289,8 +280,17 @@ async function CommandCentre({
                   disabledReason={
                     published
                       ? null
-                      : publishBlocker(event, criteria, submissions > 0)
+                      : publishBlocker(
+                          event,
+                          criteria,
+                          submissions,
+                          coverage.unscored.length,
+                        )
                   }
+                  warning={unevenPanelNote(
+                    coverage.uneven.length,
+                    coverage.judges,
+                  )}
                   action={publishResults.bind(null, eventId)}
                 />
               </div>

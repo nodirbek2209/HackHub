@@ -21,9 +21,10 @@ import type { ActionState } from "@/lib/action-state";
 import { useActionResult } from "@/lib/forms/use-action-result";
 
 // "Publish results" with its confirm dialog (docs/08 > Event overview,
-// Decision 3). Publishing can't be undone, so the dialog also reminds the
-// organizer to check the ranking preview: HackHub doesn't track whether every
-// team has been scored. The ranking preview can render this button too.
+// Decision 3). Publishing can't be undone, so the dialog points at the ranking
+// preview and repeats the uneven-panel warning when there is one. A team with
+// no complete scorecard blocks publishing altogether (disabledReason). The
+// ranking preview can render this button too.
 
 type Props = {
   eventName: string;
@@ -32,6 +33,8 @@ type Props = {
   disabledReason?: string | null;
   /** Disabled without a reason of its own (results published: the page says so). */
   disabled?: boolean;
+  /** Worth knowing before publishing, without blocking it (uneven judge panels). */
+  warning?: string;
   action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
   /** "outline" where it isn't the view's one primary action (the overview's manual controls). */
   variant?: "default" | "outline";
@@ -42,6 +45,7 @@ export function PublishResultsButton({
   rankingHref,
   disabledReason,
   disabled,
+  warning,
   action,
   variant = "default",
 }: Props) {
@@ -84,9 +88,9 @@ export function PublishResultsButton({
                   Everyone will see the ranking, and judges can&apos;t change
                   scores any more. This can&apos;t be undone.
                 </p>
+                {warning && <p className="text-foreground">{warning}</p>}
                 <p>
-                  HackHub doesn&apos;t track whether every team has been scored.
-                  Ask your judges, and check the{" "}
+                  Check the{" "}
                   <Link
                     href={rankingHref}
                     className="text-foreground underline underline-offset-4"

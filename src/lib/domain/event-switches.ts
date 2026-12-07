@@ -1,4 +1,5 @@
 import type { EventState } from "@/lib/domain/event-state";
+import { unscoredBlocker } from "@/lib/domain/judging-coverage";
 
 // The organizer's switches on the event overview (docs/08 > Event overview,
 // docs/02 > Publishing, Decisions 2 and 3). Pure functions: no Prisma or
@@ -57,18 +58,21 @@ export function submissionsBlocker(
  * Publishing happens once (Decision 3) and needs submissions closed *after*
  * teams submitted, and the criteria set. "Closed" alone isn't enough: before
  * submissions ever open they're closed too, and publishing then would lock an
- * empty ranking for good. Unscored teams are a warning on the page, not a
- * block here.
+ * empty ranking for good. Every submitted team also needs a complete scorecard
+ * from at least one judge: an unscored criterion counts as 0, and a published
+ * ranking can't be corrected (judging-coverage.ts).
  */
 export function publishBlocker(
   event: Pick<EventState, "submissionsOpen" | "resultsPublished">,
   criteria: { weightPercent: number }[],
-  /** Whether any team in the event has submitted (submissionPhase's eventHasSubmissions). */
-  hasSubmissions: boolean,
+  /** How many teams in the event have submitted. */
+  submissions: number,
+  /** How many of them have no complete scorecard. */
+  unscoredTeams: number,
 ): string | null {
   if (event.resultsPublished) return SWITCH_MESSAGES.published;
   if (event.submissionsOpen) return SWITCH_MESSAGES.submissionsOpen;
-  if (!hasSubmissions) return SWITCH_MESSAGES.noSubmissions;
+  if (submissions <= 0) return SWITCH_MESSAGES.noSubmissions;
   if (!criteriaAreSet(criteria)) return SWITCH_MESSAGES.noCriteria;
-  return null;
+  return unscoredBlocker(unscoredTeams, submissions);
 }

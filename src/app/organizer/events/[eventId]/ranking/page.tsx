@@ -7,14 +7,17 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireOwnedEvent } from "@/lib/auth/dal";
 import { criteriaAreSet, publishBlocker } from "@/lib/domain/event-switches";
+import { unevenPanelNote } from "@/lib/domain/judging-coverage";
+import { prisma } from "@/lib/prisma";
+import { getJudgingCoverage } from "@/lib/queries/judging-coverage";
 import { getEventRanking } from "@/lib/queries/ranking";
 
 import { publishResults } from "../actions";
 
 // The organizer's ranking preview (docs/08 > Ranking preview, O5, #16): the
-// same table as the published ranking plus a judge count per team, for the
-// manual review before publishing (docs/02 > Consequences of the cuts). The
-// event layout shows the name, badges and sub-nav above it.
+// same table as the published ranking plus a judge count per team, and which
+// teams still need scoring before the results can be published
+// (lib/domain/judging-coverage). The event layout shows the name, badges and sub-nav above it.
 //
 // params, the session and the database are read inside this page's own
 // Suspense: the area's loading.tsx is already on screen when the organizer
@@ -30,8 +33,8 @@ export default function RankingPreviewPage({
           Ranking preview
         </h2>
         <p className="text-muted-foreground text-sm">
-          Check that every team has been scored before you publish. Only you and
-          other organizers see this page.
+          Every submitted team needs a complete scorecard before you can
+          publish. Only you and other organizers see this page.
         </p>
       </div>
 
@@ -48,6 +51,11 @@ async function RankingPreview({
   const { eventId } = await params;
   const { event } = await requireOwnedEvent(eventId);
   const ranking = await getEventRanking(eventId);
+  const coverage = await getJudgingCoverage(
+    prisma,
+    eventId,
+    ranking.criteria.length,
+  );
 
   const published = event.resultsPublished;
   const notReady =
@@ -83,6 +91,7 @@ async function RankingPreview({
       ) : (
         <RankingPreviewTable
           ranking={ranking}
+          coverage={published ? undefined : coverage}
           actions={
             // Stays mounted (disabled) after publishing, so its
             // "Results published." toast still shows.
@@ -96,9 +105,14 @@ async function RankingPreview({
                   : publishBlocker(
                       event,
                       ranking.criteria,
-                      ranking.ranked.length > 0,
+                      coverage.teams.length,
+                      coverage.unscored.length,
                     )
               }
+              warning={unevenPanelNote(
+                coverage.uneven.length,
+                coverage.judges,
+              )}
               action={publishResults.bind(null, eventId)}
             />
           }
